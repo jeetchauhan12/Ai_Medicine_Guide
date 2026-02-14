@@ -1,266 +1,824 @@
 <!doctype html>
 <html lang="en">
-  <head>
+
+<head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Health Care Center</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-4bw+/aepP/YC94hEpVNVgiZdgIC5+VKNBQNGCHeKRQN+PtmoHDEXuppvnDJzQIu9" crossorigin="anonymous">
-  </head>
-
-  <style>
-
-        .logo {
-            width: 50px;
-            height: 50px;
-            color: black;
-            margin-top: 0;
-            margin-left: 2px;
-        }
-
-        .myimg {
-            width: 50px;
-            height: 50px;
-            border: 2px solid black;
-            border-radius: 25px;
-        }
-
-
-
-
-    </style>
+    <title>MediFlow AI | Informed Health Guidance</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Bootstrap & Plugins -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <div class="container-fluid">
-            <!-- Logo at the top-left corner -->
-            <div class="logo">
-                <img class="myimg" src="{{ url_for('static', filename='img.png') }}" alt="">
-            </div>
 
-            <a class="navbar-brand" href="#">Health Center</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="#">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/about">About</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/contact">Contact</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/developer">Developer</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/blog">Blog</a>
-                    </li>
-                </ul>
-                <form class="d-flex" role="search">
-                    <input class="form-control me-2" type="search" placeholder="Search" aria-label="Search">
-                    <button class="btn btn-outline-success" type="submit">Search</button>
-                </form>
+<body>
+    <!-- Emergency Alert Modal -->
+    <div class="modal fade" id="emergencyModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg alert-emergency">
+                <div class="modal-body text-center p-5">
+                    <i data-lucide="alert-triangle" class="icon-emergency mb-3" size="48"></i>
+                    <h2 class="h3 fw-bold mb-3">Emergency Signal Detected</h2>
+                    <p class="mb-4">You have selected symptoms that may require <strong>immediate medical
+                            attention</strong>. Please contact emergency services or visit the nearest hospital right
+                        away.</p>
+                    <div class="d-grid">
+                        <button type="button" class="btn btn-danger btn-lg" data-bs-dismiss="modal">I Understand,
+                            Continue with Caution</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Persistent Safety Banner -->
+    <div class="safety-footer-banner">
+        <i data-lucide="shield-alert" size="12" class="me-1 text-warning"></i>
+        PRELIMINARY GUIDANCE ONLY: This tool is not for diagnosis. In emergencies, call your local emergency number
+        immediately.
+    </div>
+    <!-- Analysis Loading Overlay -->
+    <div id="loadingOverlay" class="analysis-overlay">
+        <div>
+            <div class="pulse-loader"></div>
+            <h2 class="h3 fw-bold mb-2">Analyzing Health Patterns</h2>
+            <p id="loadingStatus" class="text-secondary lead mb-0">Cross-referencing symptom datasets...</p>
+        </div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar sticky-top" {% if predicted_disease %}data-has-result="true" {% endif %}>
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+                <i data-lucide="shield-check" class="text-primary"></i>
+                <span class="brand-text">MediFlow <small class="text-secondary fw-normal h6">AI</small></span>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <button id="themeToggle"
+                    class="btn btn-outline-soft btn-sm px-2 d-flex align-items-center justify-content-center"
+                    title="Toggle Light/Dark Theme">
+                    <i data-lucide="sun" class="sun-icon" size="18"></i>
+                    <i data-lucide="moon" class="moon-icon d-none" size="18"></i>
+                </button>
+                <span class="badge rounded-pill bg-light text-secondary border px-3 py-2 d-none d-md-block">
+                    <i data-lucide="shield-plus" size="14" class="text-success me-1"></i> Data Privacy Secured
+                </span>
             </div>
         </div>
     </nav>
 
-
-
-
-<!-- main form of page -->
-<h1 class="mt-4 my-4 text-center text-green">Health Care Center</h1>
-<div class="container my-4 mt-4" style="background: black; color: white; border-radius: 15px; padding: 40px;">
-    <form action="/predict" method="post">
-        <div class="form-group">
-            <label for="symptoms">Select Symptoms:</label>
-            <input type="text" class="form-control", id="symptoms" name="symptoms" placeholder="type systems such as itching, sleeping, aching etc">
-
+    <main class="step-container">
+        <!-- Step Indicator -->
+        <div class="step-indicator">
+            <div class="indicator-item active" id="ind-1">
+                <div class="indicator-circle shadow-sm">1</div>
+                <small class="fw-medium">Understanding</small>
+            </div>
+            <div class="indicator-item" id="ind-2">
+                <div class="indicator-circle shadow-sm">2</div>
+                <small class="fw-medium">Symptoms</small>
+            </div>
+            <div class="indicator-item" id="ind-3">
+                <div class="indicator-circle shadow-sm">3</div>
+                <small class="fw-medium">Guidance</small>
+            </div>
         </div>
-        <br>
-        <button type="button" id="startSpeechRecognition" class="btn btn-primary" style="margin-left:3px;border:1px solid white; border-radius:20px;">
-            Start Speech Recognition
-        </button>
-        <br>
 
-        <!-- Display the transcribed text here -->
-        <div name="mysysms" id="transcription"></div>
+        <!-- Step 1: Welcome & How it Works -->
+        <div class="step-card active" id="step-1">
+            <div class="text-center mb-5">
+                <div class="card-icon mx-auto" style="background: rgba(14, 165, 233, 0.1); color: var(--primary);">
+                    <i data-lucide="heart-pulse" size="28"></i>
+                </div>
+                <h1 class="h2">MediFlow Health Assistant</h1>
+                <p class="lead-text">Helping you understand your symptoms with care and statistical clarity.</p>
+            </div>
 
-        {% if message %}
-        <p>{{ message }}</p>
+            <!-- Recent History Section -->
+            <div id="recentHistoryContainer" class="mb-5 d-none">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i data-lucide="history" class="text-primary" size="20"></i>
+                    <h5 class="fw-bold mb-0">Recent Consultations</h5>
+                </div>
+                <div id="historyList" class="row g-3">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <div class="row g-4 mb-5">
+                <div class="col-md-4">
+                    <div class="text-center p-3">
+                        <i data-lucide="list-checks" class="text-primary mb-3" size="32"></i>
+                        <h6 class="fw-bold">1. Select Symptoms</h6>
+                        <p class="text-secondary small">Tell us exactly what you're feeling from our database.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center p-3">
+                        <i data-lucide="brain-circuit" class="text-primary mb-3" size="32"></i>
+                        <h6 class="fw-bold">2. AI Analysis</h6>
+                        <p class="text-secondary small">Our patterns identify potential conditions securely.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center p-3">
+                        <i data-lucide="file-text" class="text-primary mb-3" size="32"></i>
+                        <h6 class="fw-bold">3. Clear Steps</h6>
+                        <p class="text-secondary small">Receive categorized next steps and precautions.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-light p-4 rounded-4 border mb-5">
+                <div class="d-flex gap-3">
+                    <i data-lucide="info" class="text-primary flex-shrink-0" size="20"></i>
+                    <p class="small text-secondary mb-0">
+                        <strong>Medical Disclaimer:</strong> This tool provides preliminary health guidance based on
+                        statistical patterns in medical datasets. <strong>It is not a medical diagnosis.</strong> Always
+                        consult a qualified healthcare professional for medical advice, diagnosis, or treatment.
+                    </p>
+                </div>
+            </div>
+
+            <!-- FAQ / Common Doubts Section -->
+            <div class="mt-5 pt-4 border-top">
+                <h5 class="fw-bold mb-4 d-flex align-items-center gap-2">
+                    <i data-lucide="help-circle" class="text-primary" size="20"></i>
+                    Common Questions
+                </h5>
+                <div class="accordion accordion-flush" id="faqAccordion">
+                    <div class="accordion-item bg-transparent">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed bg-transparent fw-bold" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#faq1">
+                                Is my health data stored permanently?
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse text-start" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body text-secondary small">
+                                We prioritize your privacy. Your symptom selections are stored only on your current
+                                device browser (locally) and are not saved on our servers.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item bg-transparent">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed bg-transparent fw-bold" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#faq2">
+                                Can this tool replace my doctor?
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse text-start" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body text-secondary small">
+                                <strong>No.</strong> This tool uses statistical patterns to provide guidance. It cannot
+                                perform physical exams or clinical tests required for a formal diagnosis.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-5">
+                <button type="button" class="btn btn-primary btn-lg px-5 shadow-sm" onclick="nextStep(2)">
+                    Start My Session
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 2: Symptoms -->
+        <div class="step-card" id="step-2">
+            <div class="mb-4">
+                <h2 class="h3">Tell us your symptoms</h2>
+                <p class="text-secondary">Accurate analysis requires at least 3-4 symptoms for a reliable health pattern
+                    match.</p>
+            </div>
+
+            <form action="/predict" method="post" id="medicalForm">
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-end mb-3">
+                        <label class="form-label fw-semibold text-primary mb-0">Select your symptoms</label>
+                        <div class="text-end">
+                            <small class="text-secondary d-block mb-1">Analysis Depth</small>
+                            <div class="progress" style="height: 6px; width: 120px;">
+                                <div id="analysisDepth" class="progress-bar bg-primary" role="progressbar"
+                                    style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <select id="symptoms-select" name="symptoms" multiple
+                        placeholder="Search symptoms (e.g. fever, rash)..." required>
+                        <!-- Options populated via JS -->
+                    </select>
+                    <div id="redFlagWarning" class="alert alert-danger border-0 small py-2 mt-3 d-none">
+                        <i data-lucide="alert-octagon" size="14" class="me-2"></i> <strong>Urgent Note:</strong> You've
+                        selected symptoms that can indicate a serious condition.
+                    </div>
+                    <div class="form-text mt-2 small">
+                        <i data-lucide="help-circle" size="12" class="me-1"></i>
+                        Select at least 3-4 symptoms for a high-accuracy analysis.
+                    </div>
+                </div>
+
+                <div id="validationWarning" class="alert alert-warning border-0 small py-2 mb-4 d-none">
+                    <i data-lucide="alert-circle" size="14" class="me-2"></i> We require at least 3 symptoms to ensure a
+                    reliable health analysis.
+                </div>
+
+                <div
+                    class="d-flex justify-content-between align-items-center bg-light p-3 rounded-4 border border-glass">
+                    <button type="button" class="btn btn-outline-soft" onclick="nextStep(1)">Back</button>
+                    <button type="submit" id="submitBtn" class="btn btn-primary px-4 shadow-sm opacity-50"
+                        disabled>Process Symptoms</button>
+                </div>
+            </form>
+        </div>
+
+        {% if predicted_disease %}
+        <!-- Step 3: Results -->
+        <div class="step-card active" id="step-3" data-disease="{{ predicted_disease if predicted_disease else '' }}"
+            data-symptoms='{{ symptoms | tojson if symptoms else ' []' }}'>
+            <div class="d-flex justify-content-between align-items-start mb-5">
+                <div>
+                    <h2 class="h3 mb-1">Health Care Guidance</h2>
+                    <p class="text-secondary small">Session ID: #{{ range(1000, 9999) | random }} | Analysis Complete
+                    </p>
+                </div>
+                <button type="button" class="btn btn-outline-soft btn-sm" onclick="window.print()">
+                    <i data-lucide="download" size="14" class="me-1"></i> Save Report
+                </button>
+                <button type="button" class="btn btn-outline-soft btn-sm" onclick="window.location='/'">
+                    <i data-lucide="refresh-cw" size="14" class="me-1"></i> New Session
+                </button>
+            </div>
+
+            {% set serious_conditions = ['Heart attack', 'Malaria', 'Dengue', 'Typhoid', 'Pneumonia', 'Tuberculosis',
+            'Jaundice'] %}
+            {% if predicted_disease in serious_conditions %}
+            <div class="alert alert-danger border-0 shadow-sm p-4 mb-5 rounded-4">
+                <div class="d-flex gap-3 align-items-center">
+                    <i data-lucide="alert-octagon" class="text-danger" size="32"></i>
+                    <div>
+                        <h6 class="fw-bold mb-1">High-Priority Clinical Warning</h6>
+                        <p class="small mb-0">The statistical pattern matched here is associated with a serious medical
+                            condition. <strong>Immediate professional consultation is required.</strong></p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="row g-4">
+                <!-- Diagnosis Result -->
+                <div class="col-md-12">
+                    <div class="result-card card-diagnosis shadow-sm">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="card-icon mb-0"
+                                style="background: rgba(14, 165, 233, 0.1); color: var(--primary);">
+                                <i data-lucide="activity"></i>
+                            </div>
+                            <h5 class="mb-0 fw-bold">Statistical Probability</h5>
+                        </div>
+                        <h2 class="text-primary h1 mb-3">{{ predicted_disease }}</h2>
+                        <div class="bg-light p-3 rounded-3 mb-0">
+                            <p class="text-secondary small mb-0"><strong>What this means:</strong> {{ dis_des }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actionable Insight -->
+                <div class="col-md-12">
+                    <div class="row g-4">
+                        <div class="col-md-7">
+                            <div class="result-card card-immediate shadow-sm">
+                                <h6 class="fw-bold text-uppercase small text-warning mb-3">Essential Safety Steps</h6>
+                                <div class="row">
+                                    {% if my_precautions is iterable and my_precautions is not string %}
+                                    {% for i in my_precautions %}
+                                    <div class="col-sm-6 mb-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <i data-lucide="check" class="text-success" size="16"></i>
+                                            <span class="text-secondary small">{{ i }}</span>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                    {% else %}
+                                    <div class="col-12">
+                                        <p class="text-secondary small">Maintain general care and observation.</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Next Steps Actions -->
+                        <div class="col-md-5">
+                            <h6 class="fw-bold text-uppercase small text-secondary mb-3">Recommended Next Steps</h6>
+                            <div class="d-flex flex-column gap-2">
+                                <div class="action-card shadow-sm border-primary">
+                                    <div class="icon-circle-soft" style="background: #e0f2fe; color: #0369a1;">
+                                        <i data-lucide="stethoscope" size="18"></i>
+                                    </div>
+                                    <div class="small">
+                                        <div class="fw-bold">Consult a Physician</div>
+                                        <div class="text-secondary">Verify these findings with your doctor.</div>
+                                    </div>
+                                </div>
+                                <div class="action-card">
+                                    <div class="icon-circle-soft" style="background: #fef2f2; color: #991b1b;">
+                                        <i data-lucide="map-pin" size="18"></i>
+                                    </div>
+                                    <div class="small">
+                                        <div class="fw-bold">Locate Care Center</div>
+                                        <div class="text-secondary">If symptoms worsen rapidly.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clinical Support Card -->
+                <div class="col-md-12">
+                    <div class="result-card card-medicine shadow-sm">
+                        <div class="d-flex flex-sm-row flex-column justify-content-between gap-3">
+                            <div>
+                                <h6 class="fw-bold text-uppercase small text-danger mb-3">Supportive Aid Options</h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for i in medications %}
+                                    <span
+                                        class="badge bg-light text-danger border border-danger-subtle px-2 py-1 small fw-medium">{{
+                                        i }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="bg-danger bg-opacity-10 p-3 rounded-3" style="max-width: 300px;">
+                                <p class="text-danger small mb-0" style="font-size: 0.75rem;">
+                                    <i data-lucide="alert-octagon" size="14" class="me-1"></i> Data point: These aids
+                                    are for supportive care. **Never take new medication without consulting your
+                                    doctor.**
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Guidance -->
+                <div class="col-md-12">
+                    <div class="result-card card-lifestyle shadow-sm border-0 bg-light">
+                        <div class="row align-items-center">
+                            <div class="col-sm-2 text-center text-sm-start mb-3 mb-sm-0">
+                                <i data-lucide="utensils" class="text-success" size="48"></i>
+                            </div>
+                            <div class="col-sm-10">
+                                <h6 class="fw-bold text-uppercase small text-success mb-2">Wellness & Recovery Guidance
+                                </h6>
+                                <p class="text-secondary small mb-1"><strong>Nutritional Focus:</strong> {{
+                                    my_diet|join(', ') }}</p>
+                                <p class="text-secondary small mb-0"><strong>Recovery Activity:</strong> {{
+                                    workout|join(',
+                                    ') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
         {% endif %}
-        <br>
+    </main>
 
-        <button type="submit" class="btn btn-danger btn-lg" style="width: 100%; padding: 14px; margin-bottom: 5px;">Predict</button>
-    </form>
-</div>
+    <footer class="text-center py-5">
+        <p class="text-secondary small mb-1">© 2026 MediFlow AI Health Systems.</p>
+        <p class="text-muted" style="font-size: 0.65rem;">Non-diagnostic simulator. Always consult qualified
+            professionals.</p>
+    </footer>
 
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+    <script>
+        lucide.createIcons();
 
-
-
-
-
-
-
-{% if predicted_disease %}
-
-<!-- Results -->
-<h1 class="text-center my-4 mt-4">Our AI System Results</h1>
-<div class="container">
-
-    <div class="result-container">
-        <!-- Buttons to toggle display -->
-        <button class="toggle-button" data-bs-toggle="modal" data-bs-target="#diseaseModal" style="padding:4px;  margin: 5px 40px 5px 0; font-size:20px;font-weight:bold; width:140px; border-radius:5px; background:#F39334;color:black;">Disease</button>
-        <button class="toggle-button" data-bs-toggle="modal" data-bs-target="#descriptionModal" style="padding:4px; margin: 5px 40px 5px 0; font-size:20px;font-weight:bold; width:140px; border-radius:5px; background:#268AF3 ;color:black;">Description</button>
-        <button class="toggle-button" data-bs-toggle="modal" data-bs-target="#precautionModal" style="padding:4px; margin: 5px 40px 5px 0; font-size:20px;font-weight:bold; width:140px; border-radius:5px; background:#F371F9 ;color:black;">Precaution</button>
-        <button class="toggle-button" data-bs-toggle="modal" data-bs-target="#medicationsModal" style="padding:4px; margin: 5px 40px 5px 0; font-size:20px;font-weight:bold; width:140px;border-radius:5px; background:#F8576F ;color:black;">Medications</button>
-        <button class="toggle-button" data-bs-toggle="modal" data-bs-target="#workoutsModal" style="padding:4px; margin: 5px 40px 5px 0; font-size:20px;font-weight:bold; width:140px; border-radius:5px; background:#99F741 ;color:black;">Workouts</button>
-        <button class="toggle-button" data-bs-toggle="modal" data-bs-target="#dietsModal" style="padding:4px; margin: 5px 40px 5px 0; font-size:20px;font-weight:bold; width:140px; border-radius:5px; background:#E5E23D;color:black;">Diets</button>
-    </div>
-</div>
-
-{% endif %}
-
-<!-- Disease Modal -->
-    <div class="modal fade" id="diseaseModal" tabindex="-1" aria-labelledby="diseaseModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header" style="background-color: #020606; color:white;"> <!-- Set header background color inline -->
-                    <h5 class="modal-title" id="diseaseModalLabel">Predicted Disease</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body" style="background-color: #modal-body-color;"> <!-- Set modal body background color inline -->
-                    <p>{{ predicted_disease }}</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-
-    <!-- Description Modal -->
-    <div class="modal fade" id="descriptionModal" tabindex="-1" aria-labelledby="descriptionModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header" style="background-color: #020606; color:white;">
-                    <h5 class="modal-title" id="descriptionModalLabel">Description</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <p>{{ dis_des }}</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-<!-- Precaution Modal -->
-    <div class="modal fade" id="precautionModal" tabindex="-1" aria-labelledby="precautionModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header" style="background-color: #020606; color:white;">
-                    <h5 class="modal-title" id="precautionModalLabel">Precaution</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <ul>
-                        {% for i in my_precautions %}
-                            <li>{{ i }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-
-
-
-    <!-- Medications Modal -->
-    <div class="modal fade" id="medicationsModal" tabindex="-1" aria-labelledby="medicationsModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header" style="background-color: #020606; color:white;">
-                    <h5 class="modal-title" id="medicationsModalLabel">Medications</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <ul>
-                        {% for i in medications %}
-                            <li>{{ i }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Workouts Modal -->
-    <div class="modal fade" id="workoutsModal" tabindex="-1" aria-labelledby="workoutsModalLabel" aria-hidden="true">
-        <div class="modal-dialog" >
-            <div class="modal-content">
-                <div class="modal-header" style="background-color: #020606; color:white;">
-                    <h5 class="modal-title" id="workoutsModalLabel">Workouts</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <ul>
-                        {% for i in workout %}
-                            <li>{{ i }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Diets Modal -->
-    <div class="modal fade" id="dietsModal" tabindex="-1" aria-labelledby="dietsModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header" style="background-color: #020606; color:white;">
-                    <h5 class="modal-title" id="dietsModalLabel">Diets</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <ul>
-                        {% for i in my_diet %}
-                            <li>{{ i }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-
-
-        <script>
-    const startSpeechRecognitionButton = document.getElementById('startSpeechRecognition');
-    const transcriptionDiv = document.getElementById('transcription');
-
-    startSpeechRecognitionButton.addEventListener('click', startSpeechRecognition);
-
-    function startSpeechRecognition() {
-        const recognition = new webkitSpeechRecognition(); // Use webkitSpeechRecognition for compatibility
-
-        recognition.lang = 'en-US'; // Set the language for recognition
-
-        recognition.onresult = function (event) {
-            const result = event.results[0][0].transcript;
-            transcriptionDiv.textContent = result;
+        // Healthcare UX: Symptom Dictionary for Non-Medical Users
+        const commonDefinitions = {
+            // General
+            'itching': 'Persistent irritating sensation on skin causing a desire to scratch.',
+            'skin_rash': 'Area of irritated or swollen skin, often red and itchy.',
+            'nodal_skin_eruptions': 'Small, fluid-filled or solid bumps appearing on the skin surface.',
+            'continuous_sneezing': 'Repetitive, uncontrollable sneezing episodes.',
+            'shivering': 'Involuntary shaking of the body caused by cold or illness.',
+            'chills': 'A feeling of coldness often with shivering and paleness.',
+            'joint_pain': 'Physical discomfort where two or more bones meet.',
+            'stomach_pain': 'General discomfort or cramping in the abdominal area.',
+            'acidity': 'Burning sensation in the chest or throat (heartburn).',
+            'ulcers_on_tongue': 'Small, painful sores on the tongue or inside of mouth.',
+            'muscle_wasting': 'The loss of muscle mass, often due to lack of physical activity or disease.',
+            'vomiting': 'Forcible expulsion of stomach contents through the mouth.',
+            'burning_micturition': 'A painful or burning sensation during urination.',
+            'spotting_urination': 'The presence of small amounts of blood in the urine.',
+            'fatigue': 'Feeling of extreme tiredness or lack of energy.',
+            'weight_gain': 'An increase in body weight, often due to fluid or fat storage.',
+            'anxiety': 'A feeling of worry, nervousness, or unease about an imminent event.',
+            'cold_hands_and_feets': 'Feeling of excessive coldness in extremities.',
+            'mood_swings': 'Rapid or extreme changes in emotional state.',
+            'weight_loss': 'A decrease in body weight, often unexplained or rapid.',
+            'restlessness': 'The inability to rest or relax as a result of anxiety or boredom.',
+            'lethargy': 'Lack of energy and enthusiasm; feeling drowsy or slow.',
+            'patches_in_throat': 'Visible white or red patches on the back of the throat.',
+            'irregular_sugar_level': 'Fluctuations in blood glucose levels beyond the normal range.',
+            'cough': 'A sudden, forceful hack to clear the airways of mucus or irritants.',
+            'high_fever': 'Body temperature significantly above normal (above 101°F/38.3°C).',
+            'sunken_eyes': 'Eyes that appear hollow or deep-set, often a sign of dehydration.',
+            'breathlessness': 'Difficulty breathing or feeling short of breath. REQUIRES IMMEDIATE ATTENTION.',
+            'sweating': 'Excessive moisture on the skin, often accompanied by coldness.',
+            'dehydration': 'A condition caused by the excessive loss of water from the body.',
+            'indigestion': 'Pain or discomfort in the stomach associated with difficulty in digesting food.',
+            'headache': 'Sensation of pain in the head, ranging from dull to sharp.',
+            'yellowish_skin': 'Yellow discoloration of the skin, often associated with liver issues.',
+            'dark_urine': 'Urine that appears brownish or darker than usual.',
+            'nausea': 'A feeling of sickness with an inclination to vomit.',
+            'loss_of_appetite': 'A reduced desire to eat, often due to illness.',
+            'pain_behind_the_eyes': 'Deep-seated pain or pressure felt behind the eyeballs.',
+            'back_pain': 'Physical discomfort occurring anywhere on the back.',
+            'constipation': 'Difficulty in emptying the bowels, usually associated with hardened feces.',
+            'abdominal_pain': 'Pain felt anywhere between the chest and groin.',
+            'diarrhoea': 'Frequent, loose, and watery bowel movements.',
+            'mild_fever': 'A slight increase in body temperature (99°F to 100°F).',
+            'yellow_urine': 'Urine that is unusually yellow or concentrated.',
+            'yellowing_of_eyes': 'Yellowing of the whites of the eyes (scleral icterus).',
+            'acute_liver_failure': 'Rapid loss of liver function. REQUIRES IMMEDIATE MEDICAL ATTENTION.',
+            'swelling_of_stomach': 'Abnormal enlargement or bloating of the abdominal area.',
+            'swelled_lymph_nodes': 'Enlarged glands in the neck, armpits, or groin.',
+            'malaise': 'A general feeling of discomfort, illness, or lack of well-being.',
+            'blurred_and_distorted_vision': 'Lack of sharpness in vision, making things appear hazy or warped.',
+            'phlegm': 'Thick mucus secreted by the mucous membranes of the respiratory passages.',
+            'throat_irritation': 'A scratchy or painful feeling in the throat.',
+            'redness_of_eyes': 'Bloodshot appearance of the eyes due to irritation.',
+            'sinus_pressure': 'Pain or pressure felt in the forehead, nose, and cheeks.',
+            'runny_nose': 'Excessive nasal discharge, often watery or thick.',
+            'congestion': 'Feeling of "fullness" in the nose or chest due to mucus.',
+            'chest_pain': 'General pain or discomfort in the chest area. REQUIRES IMMEDIATE ATTENTION.',
+            'weakness_in_limbs': 'Decreased strength or control in the arms or legs.',
+            'fast_heart_rate': 'Feeling that the heart is beating too fast or pounding.',
+            'pain_during_bowel_movements': 'Discomfort or sharp pain when passing stool.',
+            'pain_in_anal_region': 'Soreness or pain around the rectal opening.',
+            'bloody_stool': 'Presence of blood in the feces, indicating internal bleeding.',
+            'irritation_in_anus': 'Itching or burning sensation in the rectal area.',
+            'neck_pain': 'Discomfort or stiffness in the cervical spine area.',
+            'dizziness': 'Feeling of spinning, lightheadedness, or instability.',
+            'cramps': 'Sudden, involuntary, and painful muscle contractions.',
+            'bruising': 'Discoloration of the skin caused by broken blood vessels.',
+            'obesity': 'Having excessive body fat that increases health risks.',
+            'swollen_legs': 'Visible enlargement of the legs due to fluid buildup.',
+            'swollen_blood_vessels': 'Veins that appear enlarged, twisted, or bulging.',
+            'puffy_face_and_eyes': 'Facial swelling particularly concentrated around the eyes.',
+            'enlarged_thyroid': 'Swelling at the base of the neck (goiter).',
+            'brittle_nails': 'Nails that crack, chip, or break easily.',
+            'swollen_extremeties': 'Swelling in the hands or feet.',
+            'excessive_hunger': 'Feeling of extreme or constant hunger (polyphagia).',
+            'drying_and_tingling_lips': 'Lip numbness or excessive dryness.',
+            'slurred_speech': 'Difficulty in articulating words clearly.',
+            'knee_pain': 'Pain or discomfort in the knee joint.',
+            'hip_joint_pain': 'Pain felt in or around the hip joint.',
+            'muscle_weakness': 'Lack of strength in muscles despite effort.',
+            'stiff_neck': 'Difficulty moving the neck, especially to the side.',
+            'swelling_joints': 'Visible puffiness and warmth around joint areas.',
+            'movement_stiffness': 'Feeling of resistance when trying to move limbs.',
+            'spinning_movements': 'A sensation that you or your surroundings are spinning.',
+            'loss_of_balance': 'Difficulty maintaining an upright posture or walking straight.',
+            'unsteadiness': 'Feeling shaky or unstable when standing or moving.',
+            'weakness_of_one_body_side': 'Partial loss of strength on one side of the body.',
+            'loss_of_smell': 'Partial or total loss of the ability to detect odors.',
+            'bladder_discomfort': 'Sensation of pressure or pain in the lower abdomen.',
+            'foul_smell_ofurine': 'Unpleasant or unusually strong odor of urine.',
+            'continuous_feel_of_urine': 'Persistent urge to urinate regardless of bladder fullness.',
+            'passage_of_gases': 'Frequent expulsion of intestinal gas (flatulence).',
+            'internal_itching': 'Itching sensation felt "under the skin" or inside body cavities.',
+            'toxic_look_(typhos)': 'A sickly, pale, or wasted facial appearance.',
+            'depression': 'Persistent feeling of sadness, loss of interest, or hopelessness.',
+            'irritability': 'Tendency to become easily frustrated or annoyed.',
+            'muscle_pain': 'General aching or sharp pain in muscle tissues.',
+            'altered_sensorium': 'Changes in mental clarity, awareness, or behavior.',
+            'red_spots_over_body': 'Small red marks or dots appearing on various skin areas.',
+            'belly_pain': 'Sharp or dull pain specifically in the stomach region.',
+            'abnormal_menstruation': 'Changes in cycle length, flow, or associated pain.',
+            'dischromic_patches': 'Areas of skin that have lost or gained color (discoloration).',
+            'watering_from_eyes': 'Excessive production of tears without emotion.',
+            'increased_appetite': 'Significant increase in the desire for food.',
+            'polyuria': 'Production of abnormally large volumes of dilute urine.',
+            'family_history': 'Known medical conditions present in biological relatives.',
+            'mucoid_sputum': 'Coughing up clear, white, or frothy mucus.',
+            'rusty_sputum': 'Coughing up mucus that is brownish or reddish in color.',
+            'lack_of_concentration': 'Difficulty focusing on tasks or thoughts.',
+            'visual_disturbances': 'Seeing flashes, floaters, or temporary blind spots.',
+            'receiving_blood_transfusion': 'History of medical blood replacement.',
+            'receiving_unsterile_injections': 'History of exposure to non-medical grade or shared needles.',
+            'coma': 'State of deep unconsciousness for a prolonged period.',
+            'stomach_bleeding': 'Presence of blood in vomit or black/tarry stools.',
+            'distention_of_abdomen': 'Noticeable swelling and tightness of the belly.',
+            'history_of_alcohol_consumption': 'Significant long-term use of alcoholic beverages.',
+            'blood_in_sputum': 'Presence of bright red blood in coughed-up mucus.',
+            'prominent_veins_on_calf': 'Visibly bulging or dark veins on the lower legs.',
+            'palpitations': 'Sensation of the heart skipping beats or fluttering.',
+            'painful_walking': 'Physical discomfort that increases with every step.',
+            'pus_filled_pimples': 'Inflamed sores that contain yellowish fluid.',
+            'blackheads': 'Small, dark bumps on the skin due to clogged pores.',
+            'scurring': 'The formation of permanent marks or pits on the skin after healing.',
+            'skin_peeling': 'Loss of the outer layer of skin in flakes or sheets.',
+            'silver_like_dusting': 'Silvery, scaly patches appearing on the skin surface.',
+            'small_dents_in_nails': 'Minute pits or depressions on the surface of finger/toe nails.',
+            'inflammatory_nails': 'Swelling, redness, or pain around the nail beds.',
+            'blister': 'A small bubble on the skin filled with serum.',
+            'red_sore_around_nose': 'Small, red, crusty bumps specifically around the nostrils.',
+            'yellow_crust_ooze': 'Sores that leak fluid and form a yellowish crust.',
+            'fainting': 'Sudden loss of consciousness. REQUIRES IMMEDIATE ATTENTION.'
         };
 
-        recognition.onend = function () {
-            console.log('Speech recognition ended.');
-        };
+        const redFlagSymptoms = ['chest_pain', 'breathlessness', 'fainting', 'acute_liver_failure'];
 
-        recognition.start();
-    }
-</script>
+        // Step Navigation
+        function nextStep(step) {
+            document.querySelectorAll('.step-card').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.indicator-item').forEach(el => el.classList.remove('active'));
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js" integrity="sha384-HwwvtgBNo3bZJJLYd8oVXjrBZt8cqVSpeBNS5n7C8IVInixGAoxmnlMuBnhbgrkm" crossorigin="anonymous"></script>
+            const targetStep = document.getElementById('step-' + step);
+            if (targetStep) targetStep.classList.add('active');
+
+            const targetIndicator = document.getElementById('ind-' + step);
+            if (targetIndicator) targetIndicator.classList.add('active');
+
+            if (step > 1) document.getElementById('ind-' + (step - 1)).classList.add('completed');
+        }
+
+        // Initialize TomSelect with Intelligence Features
+        let ts;
+        let emergencyModal;
+        const analysisDepth = document.getElementById('analysisDepth');
+        const submitBtn = document.getElementById('submitBtn');
+        let emergencyAcknowledge = false;
+
+        async function initSymptomSelect() {
+            try {
+                // Initialize TomSelect immediately so UI is responsive
+                ts = new TomSelect('#symptoms-select', {
+                    options: [],
+                    maxItems: 8,
+                    plugins: ['remove_button'],
+                    searchField: ['text', 'value'],
+                    render: {
+                        option: (data, escape) => `
+                            <div class="py-2 px-1 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold">${escape(data.text)}</div>
+                                    <div class="small text-secondary" style="font-size: 0.75rem;">${escape(data.desc)}</div>
+                                </div>
+                                ${data.weight >= 5 ? '<span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle small" style="font-size:0.6rem;">High Severity</span>' : ''}
+                            </div>`,
+                        item: (data, escape) => `
+                            <div class="btn btn-sm btn-light border m-1 d-flex align-items-center gap-2" title="${escape(data.desc)}">
+                                <span class="${redFlagSymptoms.includes(data.value) || data.weight >= 5 ? 'text-danger fw-bold' : ''}">${escape(data.text)}</span>
+                            </div>`,
+                        no_results: (data, escape) => `<div class="no-results p-3 text-center text-secondary small">No symptoms found for "${escape(data.input)}". Try general terms like "pain" or "fever".</div>`
+                    },
+                    onItemAdd: (value) => {
+                        if (redFlagSymptoms.includes(value) && !emergencyAcknowledge) {
+                            if (emergencyModal) emergencyModal.show();
+                            emergencyAcknowledge = true;
+                        }
+                        updateExperience();
+                    },
+                    onItemRemove: updateExperience
+                });
+
+                // Fetch symptoms in background
+                let rawData = [];
+                try {
+                    const response = await fetch('/api/symptoms');
+                    if (!response.ok) throw new Error('Failed to fetch');
+                    rawData = await response.json();
+                } catch (e) {
+                    console.warn("API fetch failed, using fallback symptoms:", e);
+                    // Minimal fallback if API fails
+                    rawData = [
+                        { name: 'itching', weight: 1 }, { name: 'skin_rash', weight: 3 },
+                        { name: 'fatigue', weight: 4 }, { name: 'vomiting', weight: 5 },
+                        { name: 'high_fever', weight: 7 }, { name: 'headache', weight: 3 },
+                        { name: 'nausea', weight: 5 }, { name: 'cough', weight: 4 },
+                        { name: 'breathlessness', weight: 4 }, { name: 'chest_pain', weight: 7 }
+                    ];
+                }
+
+                // Map and sort by weight DESC
+                const options = rawData
+                    .sort((a, b) => b.weight - a.weight)
+                    .map(s => {
+                        const name = s.name || s;
+                        const weight = s.weight || 1;
+                        const text = name.replace(/_/g, ' ').toUpperCase();
+                        const desc = commonDefinitions[name.toLowerCase()] || 'General health symptom associated with specific conditions.';
+                        return { value: name, text: text, desc: desc, weight: weight };
+                    });
+
+                ts.addOptions(options);
+                ts.refreshOptions(false); // Force refresh internal search index
+            } catch (error) {
+                console.error("Symptom initialization failed:", error);
+            }
+        }
+
+        function updateExperience() {
+            const values = ts.getValue();
+            const count = values.length;
+            const percentage = Math.min((count / 8) * 100, 100);
+            analysisDepth.style.width = percentage + '%';
+
+            const hasRedFlag = values.some(v => redFlagSymptoms.includes(v));
+            if (hasRedFlag) {
+                document.getElementById('redFlagWarning').classList.remove('d-none');
+            } else {
+                document.getElementById('redFlagWarning').classList.add('d-none');
+            }
+
+            if (count >= 3) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50');
+                document.getElementById('validationWarning').classList.add('d-none');
+            } else {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50');
+            }
+        }
+
+
+        // Form Submission with Simulation
+        const medicalForm = document.getElementById('medicalForm');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingStatus = document.getElementById('loadingStatus');
+
+        if (medicalForm) {
+            medicalForm.addEventListener('submit', function (e) {
+                if (ts.getValue().length < 3) {
+                    e.preventDefault();
+                    document.getElementById('validationWarning').classList.remove('d-none');
+                    return;
+                }
+
+                e.preventDefault();
+                loadingOverlay.classList.add('active');
+
+                const statuses = [
+                    "Analyzing symptom correlations...",
+                    "Querying neural health patterns...",
+                    "Comparing with clinical records...",
+                    "Optimizing diagnostic probability...",
+                    "Finalizing guidance report..."
+                ];
+
+                let current = 0;
+                const interval = setInterval(() => {
+                    if (current < statuses.length) {
+                        loadingStatus.textContent = statuses[current++];
+                    } else {
+                        clearInterval(interval);
+                        medicalForm.submit();
+                    }
+                }, 600);
+            });
+        }
+
+        // Jump to Report if results exist
+        if (document.querySelector('.navbar').dataset.hasResult === 'true') {
+            nextStep(3);
+        }
+
+        // Theme Management
+        class ThemeManager {
+            constructor() {
+                this.toggle = document.getElementById('themeToggle');
+                this.sunIcon = this.toggle.querySelector('.sun-icon');
+                this.moonIcon = this.toggle.querySelector('.moon-icon');
+                this.currentTheme = localStorage.getItem('theme') || 'light';
+
+                this.init();
+            }
+
+            init() {
+                this.setTheme(this.currentTheme);
+                this.toggle.addEventListener('click', () => this.toggleTheme());
+            }
+
+            setTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+                this.currentTheme = theme;
+
+                if (theme === 'dark') {
+                    this.sunIcon.classList.add('d-none');
+                    this.moonIcon.classList.remove('d-none');
+                } else {
+                    this.sunIcon.classList.remove('d-none');
+                    this.moonIcon.classList.add('d-none');
+                }
+            }
+
+            toggleTheme() {
+                this.setTheme(this.currentTheme === 'light' ? 'dark' : 'light');
+            }
+        }
+
+        // History Management
+        class HistoryManager {
+            constructor() {
+                this.historyContainer = document.getElementById('recentHistoryContainer');
+                this.historyList = document.getElementById('historyList');
+                this.history = JSON.parse(localStorage.getItem('medical_history') || '[]');
+                this.init();
+            }
+
+            init() {
+                this.renderHistory();
+            }
+
+            saveEntry(disease, symptoms) {
+                const entry = {
+                    date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                    disease: disease,
+                    symptoms: symptoms.map(s => s.replace(/_/g, ' ')).join(', ')
+                };
+                this.history.unshift(entry);
+                this.history = this.history.slice(0, 3); // Keep last 3
+                localStorage.setItem('medical_history', JSON.stringify(this.history));
+            }
+
+            renderHistory() {
+                if (this.history.length === 0) {
+                    this.historyContainer.classList.add('d-none');
+                    return;
+                }
+
+                this.historyContainer.classList.remove('d-none');
+                this.historyList.innerHTML = this.history.map(entry => `
+                    <div class="col-md-4">
+                        <div class="card history-card p-3 rounded-4 shadow-sm h-100">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="badge bg-light text-primary border">${this.escapeHtml(entry.date)}</span>
+                                <i data-lucide="chevron-right" size="14" class="text-secondary"></i>
+                            </div>
+                            <div class="fw-bold mb-1">${this.escapeHtml(entry.disease)}</div>
+                            <div class="small text-secondary text-truncate">${this.escapeHtml(entry.symptoms)}</div>
+                        </div>
+                    </div>
+                `).join('');
+
+                if (window.lucide) lucide.createIcons();
+            }
+
+            // Simple HTML escape helper
+            escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+        }
+
+        let historyManager;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                new ThemeManager();
+            } catch (e) { console.error("ThemeManager failed:", e); }
+
+            try {
+                historyManager = new HistoryManager();
+            } catch (e) { console.error("HistoryManager failed:", e); }
+
+            try {
+                const modalEl = document.getElementById('emergencyModal');
+                if (modalEl) emergencyModal = new bootstrap.Modal(modalEl);
+            } catch (e) { console.error("Bootstrap Modal failed:", e); }
+
+            initSymptomSelect();
+
+            // Safe variable passing from backend result
+            try {
+                const resContainer = document.getElementById('step-3');
+                if (resContainer) {
+                    const resultDisease = resContainer.getAttribute('data-disease');
+                    const resultSymptomsRaw = resContainer.getAttribute('data-symptoms');
+
+                    if (resultDisease && resultSymptomsRaw && historyManager) {
+                        const resultSymptoms = JSON.parse(resultSymptomsRaw);
+                        if (resultSymptoms.length > 0) {
+                            historyManager.saveEntry(resultDisease, resultSymptoms);
+                            historyManager.renderHistory();
+                        }
+                    }
+                }
+            } catch (e) { console.error("Result processing failed:", e); }
+        });
+    </script>
 </body>
 
 </html>
